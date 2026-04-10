@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, doc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithRedirect } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
 // --- ⚙️ إعدادات Firebase الخاصة بكِ ---
 const firebaseConfig = {
@@ -24,12 +24,14 @@ const ADMIN_EMAIL = "nllio1721@gmail.com";
     emailjs.init("vJxG2maud08CBopXQ"); 
 })();
 
-// --- 🔐 نظام الدخول والخروج ---
+// --- 🔐 نظام الدخول والخروج (تعديل الـ Redirect لحل مشكلة النطاق) ---
 window.handleAuth = async () => {
     if (auth.currentUser) {
         if (confirm("هل تريدين تسجيل الخروج؟")) await signOut(auth).then(() => location.reload());
     } else {
-        try { await signInWithPopup(auth, provider); } 
+        try { 
+            await signInWithRedirect(auth, provider); 
+        } 
         catch (e) { alert("خطأ في الدخول: " + e.message); }
     }
 };
@@ -43,9 +45,8 @@ window.deleteEntry = async (col, id) => {
     }
 };
 
-// --- 📥 ربط أزرار الإضافة (لوحة التحكم) ---
+// --- 📥 ربط أزرار الإضافة ---
 
-// 1. إضافة إعلان
 document.getElementById('add-ann-btn')?.addEventListener('click', async () => {
     const title = document.getElementById('admin-ann-title').value;
     const desc = document.getElementById('admin-ann-desc').value;
@@ -56,7 +57,6 @@ document.getElementById('add-ann-btn')?.addEventListener('click', async () => {
     document.getElementById('admin-ann-desc').value = "";
 });
 
-// 2. إضافة متدربة متميزة
 document.getElementById('add-honor-btn')?.addEventListener('click', async () => {
     const name = document.getElementById('honored-name').value;
     const track = document.getElementById('honored-track').value;
@@ -67,7 +67,6 @@ document.getElementById('add-honor-btn')?.addEventListener('click', async () => 
     document.getElementById('honored-track').value = "";
 });
 
-// 3. إضافة نجمة الأسبوع
 document.getElementById('add-star-btn')?.addEventListener('click', async () => {
     const name = document.getElementById('star-name').value;
     if(!name) return alert("اكتبي الاسم");
@@ -76,7 +75,6 @@ document.getElementById('add-star-btn')?.addEventListener('click', async () => {
     document.getElementById('star-name').value = "";
 });
 
-// 4. إضافة فيديو
 document.getElementById('add-video-btn')?.addEventListener('click', async () => {
     const title = document.getElementById('admin-video-title').value;
     const url = document.getElementById('admin-video-url').value;
@@ -85,7 +83,6 @@ document.getElementById('add-video-btn')?.addEventListener('click', async () => 
     alert("تم نشر الفيديو ✅");
 });
 
-// 5. إضافة كويز
 document.getElementById('add-quiz-btn')?.addEventListener('click', async () => {
     const question = document.getElementById('quiz-question').value;
     const options = [
@@ -100,14 +97,13 @@ document.getElementById('add-quiz-btn')?.addEventListener('click', async () => {
     alert("تم نشر الكويز ✅");
 });
 
-// 6. إضافة نتيجة (المعدل لدعم التعليق)
 document.getElementById('add-result-btn')?.addEventListener('click', async () => {
     const url = document.getElementById('admin-result-url').value;
-    const note = document.getElementById('admin-result-note')?.value || ""; // سحب التعليق
+    const note = document.getElementById('admin-result-note')?.value || ""; 
     if(!url) return alert("أدخلي رابط الصورة");
     await addDoc(collection(db, "results"), { 
         imageUrl: url, 
-        note: note, // حفظ التعليق في قاعدة البيانات
+        note: note, 
         createdAt: serverTimestamp() 
     });
     alert("تم نشر النتيجة ✅");
@@ -199,7 +195,6 @@ function initApp() {
         </div>`;
     });
 
-    // --- تعديل عرض النتائج لتشمل التعليق ---
     listenTo("results", "results-display", (d, id, isAdmin) => `
         <div class="relative mb-6 break-inside-avoid bg-white rounded-3xl overflow-hidden border shadow-sm">
             <img src="${d.imageUrl}" class="w-full h-auto">
