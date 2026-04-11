@@ -1,4 +1,4 @@
-/* JORISITE 2026 - FULL STYLESHEET (UPDATED) */
+/* JORISITE 2026 - FULL STYLESHEET (UPDATED & REPAIRED) */
 
 :root { 
     --bg-color: #D3DFF2;       /* الأزرق السماوي الهادئ الأساسي */
@@ -19,32 +19,13 @@ body {
     line-height: 1.6;
 }
 
-/* 2. نظام الترتيب العمودي (حل مشكلة تداخل الأقسام) */
+/* 2. نظام الترتيب العمودي */
 section {
     display: block !important;
     width: 100% !important;
     clear: both !important;
     position: relative;
-}
-
-.vertical-stack {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-}
-
-/* تنسيق المميزات والنجوم */
-.top-row {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-    width: 100%;
-}
-
-@media (min-width: 768px) {
-    .top-row {
-        grid-template-columns: 1fr 1fr;
-    }
+    padding: 2rem 0;
 }
 
 /* 3. تنسيق التنقل (Navigation) */
@@ -62,11 +43,53 @@ nav a {
     color: var(--main-dark) !important;
     text-decoration: none;
     font-weight: 700;
-    opacity: 1 !important; 
     white-space: nowrap;
 }
 
-/* 4. الأزرار العامة */
+/* 4. معرض الصور (ثمار المتدربين) - حل مشكلة شكل الصور */
+#results-display {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); /* توزيع تلقائي للصور */
+    gap: 1.5rem;
+    width: 100%;
+    margin-top: 2rem;
+    padding: 10px;
+}
+
+#results-display .relative {
+    break-inside: avoid;
+    display: block;
+    width: 100%;
+}
+
+#results-display img {
+    width: 100% !important;
+    height: auto !important;
+    display: block !important;
+    border-radius: 1.5rem;
+    transition: 0.3s ease-in-out;
+    border: 3px solid white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    background-color: #f3f4f6; /* لون خلفية يظهر قبل تحميل الصورة */
+}
+
+#results-display img:hover {
+    transform: scale(1.02);
+}
+
+/* 5. كروت الدورات والمنهجية */
+.card, .methodology-card { 
+    background: white; 
+    border-radius: 2.5rem; 
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.card:hover { 
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+}
+
+/* 6. الأزرار العامة */
 .ui-button { 
     background-color: var(--ui-grey); 
     color: var(--main-dark); 
@@ -85,60 +108,26 @@ nav a {
     100% { transform: scale(1); } 
 }
 
-/* 5. كروت الدورات والمنهجية */
-.card, .methodology-card { 
-    background: white; 
-    border-radius: 2.5rem; 
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.card:hover { 
-    transform: translateY(-10px) scale(1.02);
-    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-}
-
-/* 6. معرض الصور (ثمار المتدربين) */
-#results-display {
-    width: 100%;
-    margin-top: 2rem;
-}
-
-#results-display img {
-    width: 100%;
-    border-radius: 1.5rem;
-    transition: 0.3s ease-in-out;
-    border: 2px solid white;
-}
-
-#results-display img:hover {
-    transform: scale(1.03);
-}
-
 /* 7. تنسيق المدخلات (Inputs) */
 input, select, textarea {
     background: rgba(255, 255, 255, 0.8) !important;
-    border: 1px solid rgba(0,0,0,0.05) !important;
+    border: 1px solid rgba(0,0,0,0.1) !important;
     border-radius: 1rem;
-    padding: 10px 15px;
+    padding: 12px 15px;
     font-family: 'Tajawal', sans-serif;
+    width: 100%;
 }
 
-input:focus, select:focus, textarea:focus {
-    background: white !important;
-    outline: none;
-    border-color: var(--main-dark) !important;
-}
-
-/* 8. نظام الكويزات والحلقات في التجربة المجانية */
+/* 8. نظام الكويزات والحلقات */
 #free-trial .grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 2rem;
+    gap: 1.5rem;
 }
 
 @media (min-width: 768px) {
     #free-trial .grid {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, 1fr);
     }
 }
 
@@ -154,4 +143,5 @@ iframe {
     aspect-ratio: 16 / 9;
     border-radius: 2rem;
     border: none;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
 }
