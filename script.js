@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, doc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithRedirect, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyCW4TMbbcwnpz1CwQ2h9VFiykqnjGbpnvQ",
@@ -16,11 +16,8 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
 
-// إجبار جوجل على إظهار قائمة الحسابات في كل مرة
-provider.setCustomParameters({ 
-    prompt: 'select_account',
-    auth_type: 'reauthenticate' 
-});
+// إجبار جوجل على إظهار قائمة الحسابات ومنع الدخول التلقائي
+provider.setCustomParameters({ prompt: 'select_account' });
 
 const ADMIN_EMAIL = "nllio1721@gmail.com";
 
@@ -28,25 +25,25 @@ const ADMIN_EMAIL = "nllio1721@gmail.com";
     emailjs.init("vJxG2maud08CBopXQ"); 
 })();
 
-// معالجة نتيجة إعادة التوجيه (للتأكد من اكتمال الدخول)
-getRedirectResult(auth).catch((error) => {
-    console.error("خطأ في إعادة التوجيه:", error);
-});
-
 window.handleAuth = async () => {
     if (auth.currentUser) {
         if (confirm("هل تريدين تسجيل الخروج؟")) {
             await signOut(auth).then(() => {
-                window.location.replace(window.location.href); // إعادة تحميل نظيفة
+                window.location.reload();
             });
         }
     } else {
         try { 
-            // العودة لـ Redirect لأنها الأكثر استقراراً مع GitHub Pages
-            await signInWithRedirect(auth, provider); 
+            // استخدام Popup يفتح نافذة صغيرة فوق موقعكِ لاختيار الحساب
+            await signInWithPopup(auth, provider); 
         } 
         catch (e) { 
-            alert("خطأ: " + e.message); 
+            console.error("خطأ تسجيل الدخول:", e);
+            if (e.code === 'auth/popup-blocked') {
+                alert("يرجى السماح بالنوافذ المنبثقة (Popups) في إعدادات متصفحك لتتمكني من تسجيل الدخول");
+            } else {
+                alert("خطأ: " + e.message);
+            }
         }
     }
 };
@@ -77,6 +74,7 @@ onAuthStateChanged(auth, (user) => {
     }
 });
 
+// تشغيل جلب البيانات فوراً
 initApp(); 
 
 window.toggleDashboard = () => document.getElementById('admin-dashboard')?.classList.toggle('hidden');
