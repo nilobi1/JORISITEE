@@ -15,8 +15,6 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
-
-// إجبار جوجل على إظهار قائمة اختيار الحسابات ومنع الدخول التلقائي
 provider.setCustomParameters({ prompt: 'select_account' });
 
 const ADMIN_EMAIL = "nllio1721@gmail.com";
@@ -27,26 +25,16 @@ const ADMIN_EMAIL = "nllio1721@gmail.com";
     }
 })();
 
-// --- نظام تسجيل الدخول (Popup) ---
 window.handleAuth = async () => {
     if (auth.currentUser) {
         if (confirm("هل تريدين تسجيل الخروج؟")) {
-            await signOut(auth).then(() => {
-                window.location.reload();
-            });
+            await signOut(auth).then(() => { window.location.reload(); });
         }
     } else {
-        try { 
-            // استخدام Popup لضمان ظهور نافذة الحسابات فوق موقعك مباشرة
-            await signInWithPopup(auth, provider); 
-        } 
+        try { await signInWithPopup(auth, provider); } 
         catch (e) { 
-            console.error("Auth Error:", e);
-            if (e.code === 'auth/popup-blocked') {
-                alert("المتصفح حظر النافذة المنبثقة. يرجى السماح بـ Popups من إعدادات المتصفح.");
-            } else {
-                alert("خطأ في تسجيل الدخول: " + e.message);
-            }
+            if (e.code === 'auth/popup-blocked') alert("يرجى السماح بالنوافذ المنبثقة");
+            else alert("خطأ: " + e.message);
         }
     }
 };
@@ -55,29 +43,18 @@ onAuthStateChanged(auth, (user) => {
     const authBtn = document.getElementById('auth-header-btn');
     const adminIcon = document.getElementById('admin-icon-btn');
     const trialLock = document.getElementById('free-trial-lock-message');
-
     if (authBtn) {
         authBtn.innerText = user ? "تسجيل الخروج" : "تسجيل الدخول";
         authBtn.onclick = window.handleAuth;
     }
-
-    if (user) {
-        trialLock?.classList.add('hidden');
-    } else {
-        trialLock?.classList.remove('hidden');
-    }
+    if (user) trialLock?.classList.add('hidden');
+    else trialLock?.classList.remove('hidden');
 
     if (user && user.email === ADMIN_EMAIL) {
-        if (adminIcon) { 
-            adminIcon.classList.remove('hidden'); 
-            adminIcon.onclick = window.toggleDashboard; 
-        }
-    } else {
-        if (adminIcon) adminIcon.classList.add('hidden');
-    }
+        if (adminIcon) { adminIcon.classList.remove('hidden'); adminIcon.onclick = window.toggleDashboard; }
+    } else { if (adminIcon) adminIcon.classList.add('hidden'); }
 });
 
-// تشغيل جلب البيانات
 initApp(); 
 
 window.toggleDashboard = () => document.getElementById('admin-dashboard')?.classList.toggle('hidden');
@@ -85,7 +62,7 @@ document.getElementById('close-admin-btn')?.addEventListener('click', window.tog
 
 window.deleteEntry = async (col, id) => {
     if (confirm("هل أنتِ متأكدة من الحذف؟")) {
-        try { await deleteDoc(doc(db, col, id)); alert("تم الحذف بنجاح ✅"); } catch (e) { alert("حدث خطأ أثناء الحذف"); }
+        try { await deleteDoc(doc(db, col, id)); alert("تم الحذف بنجاح ✅"); } catch (e) { alert("خطأ في الحذف"); }
     }
 };
 
@@ -96,13 +73,10 @@ const setupAdminBtn = (btnId, colName, dataFn, successMsg) => {
         try {
             await addDoc(collection(db, colName), { ...data, createdAt: serverTimestamp() });
             alert(successMsg);
-        } catch (e) {
-            alert("فشل في الإضافة: تأكدي من أنك مسجلة دخول كأدمن");
-        }
+        } catch (e) { alert("خطأ: تأكدي من صلاحيات الأدمن"); }
     });
 };
 
-// --- أزرار الإضافة في لوحة التحكم ---
 setupAdminBtn('add-ann-btn', 'announcements', () => {
     const title = document.getElementById('admin-ann-title').value;
     const desc = document.getElementById('admin-ann-desc').value;
@@ -136,40 +110,13 @@ setupAdminBtn('add-quiz-btn', 'quizzes', () => {
     return question ? { question, options, correctAnswer: parseInt(correct) } : alert("اكتبي السؤال");
 }, "تم نشر الكويز ✅");
 
-// تعديل دالة إضافة النتائج لضمان تنظيف الرابط
 setupAdminBtn('add-result-btn', 'results', () => {
     let url = document.getElementById('admin-result-url').value.trim();
     const note = document.getElementById('admin-result-note')?.value || "";
-    // إزالة أي زوائد من روابط المنتديات إذا وُجدت
-    if (url.includes('[img]')) {
-        url = url.split('[img]')[1].split('[/img]')[0];
-    }
-    return url ? { imageUrl: url, note } : alert("أدخلي رابط الصورة المباشر");
+    if (url.includes('[img]')) url = url.split('[img]')[1].split('[/img]')[0];
+    return url ? { imageUrl: url, note } : alert("أدخلي الرابط المباشر");
 }, "تم نشر النتيجة ✅");
 
-// --- استمارة الحجز ---
-document.getElementById('booking-form')?.addEventListener('submit', async function(event) {
-    event.preventDefault();
-    const submitBtn = this.querySelector('button[type="submit"]');
-    const params = {
-        book_name: document.getElementById('book_name').value,
-        book_email: document.getElementById('book_email').value,
-        book_phone: document.getElementById('country_code').value + document.getElementById('book_phone').value,
-        book_time: document.getElementById('book_time').value,
-        book_msg: document.getElementById('book_msg').value
-    };
-
-    try {
-        submitBtn.innerText = "جاري الإرسال...";
-        submitBtn.disabled = true;
-        await emailjs.send("service_uql1fd8", "template_v7s23dn", params);
-        alert("تم حجز استشارتك بنجاح! ✨");
-        this.reset();
-    } catch (e) { alert("خطأ في الإرسال"); } 
-    finally { submitBtn.innerText = "تأكيد الحجز"; submitBtn.disabled = false; }
-});
-
-// --- عرض البيانات (Templates) ---
 function initApp() {
     listenTo("announcements", "announcements-list", (d, id, isAdmin) => `
         <div class="bg-white p-4 rounded-3xl border mb-2 text-right relative">
@@ -182,32 +129,26 @@ function initApp() {
         <div class="bg-purple-50 p-6 rounded-[2.5rem] mb-6 text-right border relative">
             <h4 class="font-bold mb-4">${d.question}</h4>
             <div class="grid gap-2">
-                ${d.options.map((o, i) => `<button onclick="checkAnswer(this,${i},${d.correctAnswer})" class="p-3 bg-white rounded-xl text-sm border hover:bg-purple-100 transition shadow-sm">${o}</button>`).join('')}
+                ${d.options.map((o, i) => `<button onclick="checkAnswer(this,${i},${d.correctAnswer})" class="p-3 bg-white rounded-xl text-sm border hover:bg-purple-100 shadow-sm">${o}</button>`).join('')}
             </div>
             ${isAdmin ? `<button onclick="deleteEntry('quizzes','${id}')" class="text-red-500 text-[10px] mt-2 block">حذف</button>` : ''}
         </div>`);
 
     listenTo("videos", "episodes-display", (d, id, isAdmin) => {
         let vId = d.url.includes("youtu.be/") ? d.url.split("youtu.be/")[1] : new URLSearchParams(new URL(d.url).search).get("v");
-        return `<div class="mb-6 bg-white p-3 rounded-[2rem] border shadow-sm">
-            <h4 class="mb-2 font-bold px-2 text-right">${d.title}</h4>
+        return `<div class="mb-6 bg-white p-3 rounded-[2rem] border shadow-sm text-right">
+            <h4 class="mb-2 font-bold px-2">${d.title}</h4>
             <iframe src="https://www.youtube.com/embed/${vId}" class="w-full aspect-video rounded-2xl" frameborder="0"></iframe>
             ${isAdmin ? `<button onclick="deleteEntry('videos','${id}')" class="text-red-500 text-[10px] mt-2 block">حذف</button>`:''}
         </div>`;
     });
 
-    // تحسين عرض نتائج المتدربين (الصور)
+    // --- هذا هو التعديل المطلوب لضبط شكل الصور ---
     listenTo("results", "results-display", (d, id, isAdmin) => `
-        <div class="relative mb-6 break-inside-avoid bg-white rounded-3xl overflow-hidden border shadow-sm">
-            <img src="${d.imageUrl}" 
-                 class="w-full h-auto block" 
-                 loading="lazy"
-                 onerror="this.parentElement.style.display='none'">
-            ${d.note ? `<div class="p-4 bg-white/90 border-t text-right">
-                            <p class="text-sm text-gray-600 font-medium">${d.note}</p>
-                        </div>` : ''}
-            ${isAdmin ? `<button onclick="deleteEntry('results','${id}')" 
-                          class="absolute top-2 left-2 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold">حذف</button>` : ''}
+        <div class="result-card relative">
+            <img src="${d.imageUrl}" loading="lazy" onerror="this.parentElement.style.display='none'">
+            ${d.note ? `<div class="note-box">${d.note}</div>` : ''}
+            ${isAdmin ? `<button onclick="deleteEntry('results','${id}')" class="absolute top-2 left-2 bg-red-600 text-white px-2 py-1 rounded-lg text-[10px] font-bold">حذف</button>` : ''}
         </div>`);
 
     listenTo("reviews", "reviews-display", (d, id, isAdmin) => `
@@ -236,10 +177,7 @@ function listenTo(col, containerId, template) {
     onSnapshot(query(collection(db, col), orderBy("createdAt", "desc")), (snap) => {
         c.innerHTML = "";
         const isAdmin = auth.currentUser?.email === ADMIN_EMAIL;
-        snap.forEach(docSnap => {
-            const data = docSnap.data();
-            c.innerHTML += template(data, docSnap.id, isAdmin);
-        });
+        snap.forEach(docSnap => { c.innerHTML += template(docSnap.data(), docSnap.id, isAdmin); });
     });
 }
 
