@@ -16,7 +16,7 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
 
-// إجبار جوجل على إظهار قائمة اختيار الحسابات في كل مرة
+// إجبار جوجل على إظهار قائمة اختيار الحسابات ومنع الدخول التلقائي
 provider.setCustomParameters({ prompt: 'select_account' });
 
 const ADMIN_EMAIL = "nllio1721@gmail.com";
@@ -27,13 +27,20 @@ const ADMIN_EMAIL = "nllio1721@gmail.com";
 
 window.handleAuth = async () => {
     if (auth.currentUser) {
-        if (confirm("هل تريدين تسجيل الخروج؟")) await signOut(auth).then(() => location.reload());
+        if (confirm("هل تريدين تسجيل الخروج؟")) {
+            await signOut(auth).then(() => {
+                window.location.reload();
+            });
+        }
     } else {
         try { 
-            // استخدام Popup بدلاً من Redirect لحل مشكلة التعليق واختيار الحساب
+            // استخدام Popup بدلاً من Redirect لضمان ظهور نافذة الحسابات
             await signInWithPopup(auth, provider); 
         } 
-        catch (e) { alert("خطأ في الدخول: " + e.message); }
+        catch (e) { 
+            console.error(e);
+            alert("خطأ في الدخول: " + e.message); 
+        }
     }
 };
 
@@ -63,7 +70,7 @@ onAuthStateChanged(auth, (user) => {
     }
 });
 
-// استدعاء البيانات للجميع فوراً
+// تشغيل جلب البيانات فوراً للجميع (زوار ومسجلين)
 initApp(); 
 
 window.toggleDashboard = () => document.getElementById('admin-dashboard')?.classList.toggle('hidden');
