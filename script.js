@@ -1,8 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, doc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithRedirect } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
-// 1. إعدادات Firebase
 const firebaseConfig = {
     apiKey: "AIzaSyCW4TMbbcwnpz1CwQ2h9VFiykqnjGbpnvQ",
     authDomain: "jori-site.firebaseapp.com",
@@ -16,45 +15,44 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
+
+// إجبار جوجل على إظهار قائمة اختيار الحسابات في كل مرة
+provider.setCustomParameters({ prompt: 'select_account' });
+
 const ADMIN_EMAIL = "nllio1721@gmail.com";
 
-// 2. تهيئة EmailJS
 (function() {
     emailjs.init("vJxG2maud08CBopXQ"); 
 })();
 
-// 3. وظائف المصادقة (Auth)
 window.handleAuth = async () => {
     if (auth.currentUser) {
         if (confirm("هل تريدين تسجيل الخروج؟")) await signOut(auth).then(() => location.reload());
     } else {
         try { 
-            await signInWithRedirect(auth, provider); 
+            // استخدام Popup بدلاً من Redirect لحل مشكلة التعليق واختيار الحساب
+            await signInWithPopup(auth, provider); 
         } 
         catch (e) { alert("خطأ في الدخول: " + e.message); }
     }
 };
 
-// 4. مراقبة حالة المستخدم وتحديث الواجهة
 onAuthStateChanged(auth, (user) => {
     const authBtn = document.getElementById('auth-header-btn');
     const adminIcon = document.getElementById('admin-icon-btn');
     const trialLock = document.getElementById('free-trial-lock-message');
 
-    // تحديث أزرار الدخول
     if (authBtn) {
         authBtn.innerText = user ? "تسجيل الخروج" : "تسجيل الدخول";
         authBtn.onclick = window.handleAuth;
     }
 
-    // إظهار/إخفاء رسالة قفل التجربة المجانية
     if (user) {
         trialLock?.classList.add('hidden');
     } else {
         trialLock?.classList.remove('hidden');
     }
 
-    // التحقق من صلاحيات الآدمن
     if (user && user.email === ADMIN_EMAIL) {
         if (adminIcon) { 
             adminIcon.classList.remove('hidden'); 
@@ -63,11 +61,11 @@ onAuthStateChanged(auth, (user) => {
     } else {
         if (adminIcon) adminIcon.classList.add('hidden');
     }
-
-    initApp();
 });
 
-// 5. وظائف لوحة التحكم (Admin)
+// استدعاء البيانات للجميع فوراً
+initApp(); 
+
 window.toggleDashboard = () => document.getElementById('admin-dashboard')?.classList.toggle('hidden');
 document.getElementById('close-admin-btn')?.addEventListener('click', window.toggleDashboard);
 
@@ -77,7 +75,6 @@ window.deleteEntry = async (col, id) => {
     }
 };
 
-// إضافات لوحة التحكم (إعلانات، تكريم، نجوم، فيديوهات، كويزات، نتائج)
 const setupAdminBtn = (btnId, colName, dataFn, successMsg) => {
     document.getElementById(btnId)?.addEventListener('click', async () => {
         const data = dataFn();
@@ -126,7 +123,6 @@ setupAdminBtn('add-result-btn', 'results', () => {
     return url ? { imageUrl: url, note } : alert("أدخلي رابط الصورة");
 }, "تم نشر النتيجة ✅");
 
-// 6. فورم حجز الاستشارة (EmailJS)
 document.getElementById('booking-form')?.addEventListener('submit', async function(event) {
     event.preventDefault();
     const submitBtn = this.querySelector('button[type="submit"]');
@@ -148,18 +144,15 @@ document.getElementById('booking-form')?.addEventListener('submit', async functi
     finally { submitBtn.innerText = "تأكيد الحجز"; submitBtn.disabled = false; }
 });
 
-// 7. وظائف عرض البيانات (Real-time Listeners)
 function initApp() {
-    const isAdmin = auth.currentUser?.email === ADMIN_EMAIL;
-
-    listenTo("announcements", "announcements-list", (d, id) => `
+    listenTo("announcements", "announcements-list", (d, id, isAdmin) => `
         <div class="bg-white p-4 rounded-3xl border mb-2 text-right relative">
             <h4 class="font-bold">${d.title}</h4>
             <p class="text-sm text-gray-500">${d.desc || ''}</p>
             ${isAdmin ? `<button onclick="deleteEntry('announcements','${id}')" class="text-red-500 text-[10px]">حذف</button>`:''}
         </div>`);
 
-    listenTo("quizzes", "quizzes-display", (d, id) => `
+    listenTo("quizzes", "quizzes-display", (d, id, isAdmin) => `
         <div class="bg-purple-50 p-6 rounded-[2.5rem] mb-6 text-right border relative">
             <h4 class="font-bold mb-4">${d.question}</h4>
             <div class="grid gap-2">
@@ -168,7 +161,7 @@ function initApp() {
             ${isAdmin ? `<button onclick="deleteEntry('quizzes','${id}')" class="text-red-500 text-[10px] mt-2 block">حذف</button>` : ''}
         </div>`);
 
-    listenTo("videos", "episodes-display", (d, id) => {
+    listenTo("videos", "episodes-display", (d, id, isAdmin) => {
         let vId = d.url.includes("youtu.be/") ? d.url.split("youtu.be/")[1] : new URLSearchParams(new URL(d.url).search).get("v");
         return `<div class="mb-6 bg-white p-3 rounded-[2rem] border shadow-sm">
             <h4 class="mb-2 font-bold px-2 text-right">${d.title}</h4>
@@ -177,14 +170,31 @@ function initApp() {
         </div>`;
     });
 
-    listenTo("results", "results-display", (d, id) => `
+    listenTo("results", "results-display", (d, id, isAdmin) => `
         <div class="relative mb-6 break-inside-avoid bg-white rounded-3xl overflow-hidden border shadow-sm">
             <img src="${d.imageUrl}" class="w-full h-auto">
             ${d.note ? `<div class="p-4 bg-white/90 border-t text-right"><p class="text-sm text-gray-600 font-medium">${d.note}</p></div>` : ''}
             ${isAdmin ? `<button onclick="deleteEntry('results','${id}')" class="absolute top-2 left-2 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold">حذف</button>` : ''}
         </div>`);
 
-    // باقي المستمعات (Reviews, Honors, Stars) تبقى كما هي...
+    listenTo("reviews", "reviews-display", (d, id, isAdmin) => `
+        <div class="bg-white/70 p-6 rounded-[2rem] border mb-4 text-right shadow-sm relative">
+            <h4 class="font-bold">${d.studentName} <span class="text-[10px] bg-gray-100 px-2 py-1 rounded-full">${d.track}</span></h4>
+            <p class="text-sm text-gray-600 mt-2">${d.content}</p>
+            ${isAdmin ? `<button onclick="deleteEntry('reviews','${id}')" class="text-red-500 text-[10px] block mt-2">حذف</button>` : ''}
+        </div>`);
+
+    listenTo("honors", "honors-list", (d, id, isAdmin) => `
+        <div class="flex justify-between items-center p-3 bg-blue-50 mb-2 rounded-2xl border font-bold">
+            <span>💎 ${d.name}</span>
+            ${isAdmin ? `<button onclick="deleteEntry('honors','${id}')" class="text-red-500 text-[10px]">حذف</button>`:''}
+        </div>`);
+
+    listenTo("stars", "stars-list", (d, id, isAdmin) => `
+        <div class="flex items-center justify-between p-4 bg-white/10 text-white mb-2 rounded-2xl border border-white/10 font-bold">
+            <p>⭐ ${d.name}</p>
+            ${isAdmin ? `<button onclick="deleteEntry('stars','${id}')" class="text-red-400 text-[10px]">حذف</button>`:''}
+        </div>`);
 }
 
 function listenTo(col, containerId, template) {
