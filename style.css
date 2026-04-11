@@ -52,7 +52,7 @@ nav {
     break-inside: avoid !important;
     margin-bottom: 12px !important;
     width: 100% !important;
-    display: inline-block !important; /* هذا السطر يمنع تمطيط الكرت */
+    display: inline-block !important;
 }
 
 .result-card-inner {
@@ -89,8 +89,50 @@ nav {
     cursor: pointer;
     border: none;
 }
-/* ----------------------------------------------- */
 
+/* --- تنسيقات الحقول العامة --- */
+input, select, textarea {
+    background: rgba(255, 255, 255, 0.8) !important;
+    border: 1px solid rgba(0,0,0,0.1) !important;
+    border-radius: 1rem;
+    padding: 12px 15px;
+    width: 100%;
+}
+
+/* --- إصلاح خانة الجدولة (تعديل ضروري لمنع النص العمودي) --- */
+.booking-checkbox-container {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 10px 5px !important;
+    width: 100%;
+}
+
+/* منع المربع من أخذ عرض 100% */
+.booking-checkbox-container input[type="checkbox"] {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    margin: 0 !important;
+    cursor: pointer;
+}
+
+.booking-checkbox-container label {
+    font-size: 14px !important;
+    width: auto !important;
+    white-space: nowrap !important;
+    cursor: pointer;
+    opacity: 0.9;
+}
+
+@media (max-width: 480px) {
+    .booking-checkbox-container label {
+        white-space: normal !important;
+        line-height: 1.4;
+    }
+}
+
+/* --- بقية التنسيقات --- */
 .card, .methodology-card { 
     background: white; 
     border-radius: 2.5rem; 
@@ -107,14 +149,6 @@ nav {
     0% { transform: scale(1); } 
     70% { transform: scale(1.03); } 
     100% { transform: scale(1); } 
-}
-
-input, select, textarea {
-    background: rgba(255, 255, 255, 0.8) !important;
-    border: 1px solid rgba(0,0,0,0.1) !important;
-    border-radius: 1rem;
-    padding: 12px 15px;
-    width: 100%;
 }
 
 #free-trial .grid {
