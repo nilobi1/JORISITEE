@@ -16,15 +16,18 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
 
-// إجبار جوجل على إظهار قائمة الحسابات ومنع الدخول التلقائي
+// إجبار جوجل على إظهار قائمة اختيار الحسابات ومنع الدخول التلقائي
 provider.setCustomParameters({ prompt: 'select_account' });
 
 const ADMIN_EMAIL = "nllio1721@gmail.com";
 
 (function() {
-    emailjs.init("vJxG2maud08CBopXQ"); 
+    if (typeof emailjs !== 'undefined') {
+        emailjs.init("vJxG2maud08CBopXQ"); 
+    }
 })();
 
+// --- نظام تسجيل الدخول (Popup) ---
 window.handleAuth = async () => {
     if (auth.currentUser) {
         if (confirm("هل تريدين تسجيل الخروج؟")) {
@@ -34,15 +37,15 @@ window.handleAuth = async () => {
         }
     } else {
         try { 
-            // استخدام Popup يفتح نافذة صغيرة فوق موقعكِ لاختيار الحساب
+            // استخدام Popup لضمان ظهور نافذة الحسابات فوق موقعك مباشرة
             await signInWithPopup(auth, provider); 
         } 
         catch (e) { 
-            console.error("خطأ تسجيل الدخول:", e);
+            console.error("Auth Error:", e);
             if (e.code === 'auth/popup-blocked') {
-                alert("يرجى السماح بالنوافذ المنبثقة (Popups) في إعدادات متصفحك لتتمكني من تسجيل الدخول");
+                alert("المتصفح حظر النافذة المنبثقة. يرجى السماح بـ Popups من إعدادات المتصفح.");
             } else {
-                alert("خطأ: " + e.message);
+                alert("خطأ في تسجيل الدخول: " + e.message);
             }
         }
     }
@@ -74,7 +77,7 @@ onAuthStateChanged(auth, (user) => {
     }
 });
 
-// تشغيل جلب البيانات فوراً
+// تشغيل جلب البيانات
 initApp(); 
 
 window.toggleDashboard = () => document.getElementById('admin-dashboard')?.classList.toggle('hidden');
@@ -90,11 +93,16 @@ const setupAdminBtn = (btnId, colName, dataFn, successMsg) => {
     document.getElementById(btnId)?.addEventListener('click', async () => {
         const data = dataFn();
         if (!data) return;
-        await addDoc(collection(db, colName), { ...data, createdAt: serverTimestamp() });
-        alert(successMsg);
+        try {
+            await addDoc(collection(db, colName), { ...data, createdAt: serverTimestamp() });
+            alert(successMsg);
+        } catch (e) {
+            alert("فشل في الإضافة: تأكدي من أنك مسجلة دخول كأدمن");
+        }
     });
 };
 
+// --- أزرار الإضافة في لوحة التحكم ---
 setupAdminBtn('add-ann-btn', 'announcements', () => {
     const title = document.getElementById('admin-ann-title').value;
     const desc = document.getElementById('admin-ann-desc').value;
@@ -128,12 +136,18 @@ setupAdminBtn('add-quiz-btn', 'quizzes', () => {
     return question ? { question, options, correctAnswer: parseInt(correct) } : alert("اكتبي السؤال");
 }, "تم نشر الكويز ✅");
 
+// تعديل دالة إضافة النتائج لضمان تنظيف الرابط
 setupAdminBtn('add-result-btn', 'results', () => {
-    const url = document.getElementById('admin-result-url').value;
+    let url = document.getElementById('admin-result-url').value.trim();
     const note = document.getElementById('admin-result-note')?.value || "";
-    return url ? { imageUrl: url, note } : alert("أدخلي رابط الصورة");
+    // إزالة أي زوائد من روابط المنتديات إذا وُجدت
+    if (url.includes('[img]')) {
+        url = url.split('[img]')[1].split('[/img]')[0];
+    }
+    return url ? { imageUrl: url, note } : alert("أدخلي رابط الصورة المباشر");
 }, "تم نشر النتيجة ✅");
 
+// --- استمارة الحجز ---
 document.getElementById('booking-form')?.addEventListener('submit', async function(event) {
     event.preventDefault();
     const submitBtn = this.querySelector('button[type="submit"]');
@@ -155,6 +169,7 @@ document.getElementById('booking-form')?.addEventListener('submit', async functi
     finally { submitBtn.innerText = "تأكيد الحجز"; submitBtn.disabled = false; }
 });
 
+// --- عرض البيانات (Templates) ---
 function initApp() {
     listenTo("announcements", "announcements-list", (d, id, isAdmin) => `
         <div class="bg-white p-4 rounded-3xl border mb-2 text-right relative">
@@ -181,16 +196,23 @@ function initApp() {
         </div>`;
     });
 
+    // تحسين عرض نتائج المتدربين (الصور)
     listenTo("results", "results-display", (d, id, isAdmin) => `
         <div class="relative mb-6 break-inside-avoid bg-white rounded-3xl overflow-hidden border shadow-sm">
-            <img src="${d.imageUrl}" class="w-full h-auto">
-            ${d.note ? `<div class="p-4 bg-white/90 border-t text-right"><p class="text-sm text-gray-600 font-medium">${d.note}</p></div>` : ''}
-            ${isAdmin ? `<button onclick="deleteEntry('results','${id}')" class="absolute top-2 left-2 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold">حذف</button>` : ''}
+            <img src="${d.imageUrl}" 
+                 class="w-full h-auto block" 
+                 loading="lazy"
+                 onerror="this.parentElement.style.display='none'">
+            ${d.note ? `<div class="p-4 bg-white/90 border-t text-right">
+                            <p class="text-sm text-gray-600 font-medium">${d.note}</p>
+                        </div>` : ''}
+            ${isAdmin ? `<button onclick="deleteEntry('results','${id}')" 
+                          class="absolute top-2 left-2 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold">حذف</button>` : ''}
         </div>`);
 
     listenTo("reviews", "reviews-display", (d, id, isAdmin) => `
         <div class="bg-white/70 p-6 rounded-[2rem] border mb-4 text-right shadow-sm relative">
-            <h4 class="font-bold">${d.studentName} <span class="text-[10px] bg-gray-100 px-2 py-1 rounded-full">${d.track}</span></h4>
+            <h4 class="font-bold">${d.studentName || 'متدربة'} <span class="text-[10px] bg-gray-100 px-2 py-1 rounded-full">${d.track || ''}</span></h4>
             <p class="text-sm text-gray-600 mt-2">${d.content}</p>
             ${isAdmin ? `<button onclick="deleteEntry('reviews','${id}')" class="text-red-500 text-[10px] block mt-2">حذف</button>` : ''}
         </div>`);
@@ -214,7 +236,10 @@ function listenTo(col, containerId, template) {
     onSnapshot(query(collection(db, col), orderBy("createdAt", "desc")), (snap) => {
         c.innerHTML = "";
         const isAdmin = auth.currentUser?.email === ADMIN_EMAIL;
-        snap.forEach(docSnap => c.innerHTML += template(docSnap.data(), docSnap.id, isAdmin));
+        snap.forEach(docSnap => {
+            const data = docSnap.data();
+            c.innerHTML += template(data, docSnap.id, isAdmin);
+        });
     });
 }
 
