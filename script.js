@@ -33,8 +33,8 @@ window.handleAuth = async () => {
     } else {
         try { await signInWithPopup(auth, provider); } 
         catch (e) { 
-            if (e.code === 'auth/popup-blocked') alert("يرجى السماح بالنوافذ المنبثقة");
-            else alert("خطأ: " + e.message);
+            if (e.code === 'auth/popup-blocked') alert("يرجى السماح بالنوافذ المنبثقة من إعدادات المتصفح");
+            else alert("خطأ في تسجيل الدخول: " + e.message);
         }
     }
 };
@@ -43,16 +43,23 @@ onAuthStateChanged(auth, (user) => {
     const authBtn = document.getElementById('auth-header-btn');
     const adminIcon = document.getElementById('admin-icon-btn');
     const trialLock = document.getElementById('free-trial-lock-message');
+
     if (authBtn) {
         authBtn.innerText = user ? "تسجيل الخروج" : "تسجيل الدخول";
         authBtn.onclick = window.handleAuth;
     }
+
     if (user) trialLock?.classList.add('hidden');
     else trialLock?.classList.remove('hidden');
 
     if (user && user.email === ADMIN_EMAIL) {
-        if (adminIcon) { adminIcon.classList.remove('hidden'); adminIcon.onclick = window.toggleDashboard; }
-    } else { if (adminIcon) adminIcon.classList.add('hidden'); }
+        if (adminIcon) { 
+            adminIcon.classList.remove('hidden'); 
+            adminIcon.onclick = window.toggleDashboard; 
+        }
+    } else {
+        if (adminIcon) adminIcon.classList.add('hidden');
+    }
 });
 
 initApp(); 
@@ -62,7 +69,8 @@ document.getElementById('close-admin-btn')?.addEventListener('click', window.tog
 
 window.deleteEntry = async (col, id) => {
     if (confirm("هل أنتِ متأكدة من الحذف؟")) {
-        try { await deleteDoc(doc(db, col, id)); alert("تم الحذف بنجاح ✅"); } catch (e) { alert("خطأ في الحذف"); }
+        try { await deleteDoc(doc(db, col, id)); alert("تم الحذف بنجاح ✅"); } 
+        catch (e) { alert("حدث خطأ أثناء الحذف"); }
     }
 };
 
@@ -73,7 +81,7 @@ const setupAdminBtn = (btnId, colName, dataFn, successMsg) => {
         try {
             await addDoc(collection(db, colName), { ...data, createdAt: serverTimestamp() });
             alert(successMsg);
-        } catch (e) { alert("خطأ: تأكدي من صلاحيات الأدمن"); }
+        } catch (e) { alert("فشل في الإضافة: تأكدي من تسجيل الدخول كأدمن"); }
     });
 };
 
@@ -114,7 +122,7 @@ setupAdminBtn('add-result-btn', 'results', () => {
     let url = document.getElementById('admin-result-url').value.trim();
     const note = document.getElementById('admin-result-note')?.value || "";
     if (url.includes('[img]')) url = url.split('[img]')[1].split('[/img]')[0];
-    return url ? { imageUrl: url, note } : alert("أدخلي الرابط المباشر");
+    return url ? { imageUrl: url, note } : alert("أدخلي رابط الصورة المباشر");
 }, "تم نشر النتيجة ✅");
 
 function initApp() {
@@ -129,7 +137,7 @@ function initApp() {
         <div class="bg-purple-50 p-6 rounded-[2.5rem] mb-6 text-right border relative">
             <h4 class="font-bold mb-4">${d.question}</h4>
             <div class="grid gap-2">
-                ${d.options.map((o, i) => `<button onclick="checkAnswer(this,${i},${d.correctAnswer})" class="p-3 bg-white rounded-xl text-sm border hover:bg-purple-100 shadow-sm">${o}</button>`).join('')}
+                ${d.options.map((o, i) => `<button onclick="checkAnswer(this,${i},${d.correctAnswer})" class="p-3 bg-white rounded-xl text-sm border hover:bg-purple-100 transition shadow-sm">${o}</button>`).join('')}
             </div>
             ${isAdmin ? `<button onclick="deleteEntry('quizzes','${id}')" class="text-red-500 text-[10px] mt-2 block">حذف</button>` : ''}
         </div>`);
@@ -143,12 +151,14 @@ function initApp() {
         </div>`;
     });
 
-    // --- هذا هو التعديل المطلوب لضبط شكل الصور ---
+    // --- تحديث قسم نتائج المتدربين لإلغاء الفراغات ---
     listenTo("results", "results-display", (d, id, isAdmin) => `
-        <div class="result-card relative">
-            <img src="${d.imageUrl}" loading="lazy" onerror="this.parentElement.style.display='none'">
-            ${d.note ? `<div class="note-box">${d.note}</div>` : ''}
-            ${isAdmin ? `<button onclick="deleteEntry('results','${id}')" class="absolute top-2 left-2 bg-red-600 text-white px-2 py-1 rounded-lg text-[10px] font-bold">حذف</button>` : ''}
+        <div class="result-item-wrapper">
+            <div class="result-card-inner">
+                <img src="${d.imageUrl}" loading="lazy" onerror="this.parentElement.parentElement.style.display='none'">
+                ${d.note ? `<div class="result-note">${d.note}</div>` : ''}
+                ${isAdmin ? `<button onclick="deleteEntry('results','${id}')" class="delete-res-btn">حذف</button>` : ''}
+            </div>
         </div>`);
 
     listenTo("reviews", "reviews-display", (d, id, isAdmin) => `
