@@ -1,14 +1,13 @@
-/* JORISITE 2026 - FULL STYLESHEET (UPDATED & REPAIRED) */
+/* JORISITE 2026 - FINAL STYLESHEET */
 
 :root { 
-    --bg-color: #D3DFF2;       /* الأزرق السماوي الهادئ الأساسي */
-    --main-dark: #18202B;      /* الكحلي الغامق للنصوص والأزرار */
-    --ui-grey: #93A4C1;        /* الأزرق الرمادي للعناصر الثانوية */
-    --glass-white: rgba(255, 255, 255, 0.6); /* خلفية بيضاء شفافة */
-    --accent-purple: #7c3aed; /* لون الدورة الألماسية */
+    --bg-color: #D3DFF2;
+    --main-dark: #18202B;
+    --ui-grey: #93A4C1;
+    --glass-white: rgba(255, 255, 255, 0.6);
+    --accent-purple: #7c3aed;
 }
 
-/* 1. التنسيقات الأساسية للجسم */
 body { 
     background-color: var(--bg-color) !important; 
     color: var(--main-dark); 
@@ -16,84 +15,86 @@ body {
     scroll-behavior: smooth; 
     margin: 0; 
     overflow-x: hidden;
-    line-height: 1.6;
 }
 
-/* 2. نظام الترتيب العمودي */
 section {
     display: block !important;
     width: 100% !important;
     clear: both !important;
     position: relative;
-    padding: 2rem 0;
+    padding: 2.5rem 0;
 }
 
-/* 3. تنسيق التنقل (Navigation) */
 nav {
     backdrop-filter: blur(10px);
     position: fixed !important; 
-    top: 0;
-    left: 0;
-    right: 0;
+    top: 0; left: 0; right: 0;
     z-index: 1000;
     background-color: rgba(211, 223, 242, 0.9); 
 }
 
-nav a {
-    color: var(--main-dark) !important;
-    text-decoration: none;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-/* 4. معرض الصور (ثمار المتدربين) - حل مشكلة شكل الصور */
+/* --- نظام عرض الصور (Masonry) - حل مشكلة الفراغات --- */
 #results-display {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); /* توزيع تلقائي للصور */
-    gap: 1.5rem;
-    width: 100%;
-    margin-top: 2rem;
-    padding: 10px;
-}
-
-#results-display .relative {
-    break-inside: avoid;
-    display: block;
+    display: block !important; 
+    column-count: 2 !important;
+    column-gap: 12px !important;
+    padding: 15px !important;
     width: 100%;
 }
 
-#results-display img {
+@media (min-width: 768px) {
+    #results-display {
+        column-count: 3 !important;
+    }
+}
+
+.result-item-wrapper {
+    break-inside: avoid !important;
+    margin-bottom: 12px !important;
+    width: 100% !important;
+    display: inline-block !important; /* هذا السطر يمنع تمطيط الكرت */
+}
+
+.result-card-inner {
+    background: white;
+    border-radius: 1.5rem;
+    overflow: hidden;
+    border: 1px solid rgba(0,0,0,0.05);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+}
+
+.result-card-inner img {
     width: 100% !important;
     height: auto !important;
     display: block !important;
-    border-radius: 1.5rem;
-    transition: 0.3s ease-in-out;
-    border: 3px solid white;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-    background-color: #f3f4f6; /* لون خلفية يظهر قبل تحميل الصورة */
 }
 
-#results-display img:hover {
-    transform: scale(1.02);
+.result-note {
+    padding: 12px;
+    font-size: 13px;
+    color: #4b5563;
+    text-align: right;
+    background: #fff;
+    border-top: 1px solid #f8f9fa;
+    line-height: 1.4;
 }
 
-/* 5. كروت الدورات والمنهجية */
+.delete-res-btn {
+    background: #ef4444;
+    color: white;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 10px;
+    margin: 10px;
+    cursor: pointer;
+    border: none;
+}
+/* ----------------------------------------------- */
+
 .card, .methodology-card { 
     background: white; 
     border-radius: 2.5rem; 
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.card:hover { 
-    transform: translateY(-10px);
-    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-}
-
-/* 6. الأزرار العامة */
-.ui-button { 
-    background-color: var(--ui-grey); 
-    color: var(--main-dark); 
-    transition: 0.3s; 
+    transition: all 0.4s ease;
 }
 
 .pulse-btn { 
@@ -103,22 +104,19 @@ nav a {
 }
 
 @keyframes pulse-animation { 
-    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(24, 32, 43, 0.4); } 
-    70% { transform: scale(1.03); box-shadow: 0 0 0 10px rgba(24, 32, 43, 0); } 
+    0% { transform: scale(1); } 
+    70% { transform: scale(1.03); } 
     100% { transform: scale(1); } 
 }
 
-/* 7. تنسيق المدخلات (Inputs) */
 input, select, textarea {
     background: rgba(255, 255, 255, 0.8) !important;
     border: 1px solid rgba(0,0,0,0.1) !important;
     border-radius: 1rem;
     padding: 12px 15px;
-    font-family: 'Tajawal', sans-serif;
     width: 100%;
 }
 
-/* 8. نظام الكويزات والحلقات */
 #free-trial .grid {
     display: grid;
     grid-template-columns: 1fr;
@@ -131,17 +129,11 @@ input, select, textarea {
     }
 }
 
-/* 9. تحسينات عامة */
-.hidden { display: none !important; }
-
-::-webkit-scrollbar { width: 8px; }
-::-webkit-scrollbar-track { background: var(--bg-color); }
-::-webkit-scrollbar-thumb { background: var(--ui-grey); border-radius: 10px; }
-
 iframe {
     width: 100%;
     aspect-ratio: 16 / 9;
     border-radius: 2rem;
     border: none;
-    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
 }
+
+.hidden { display: none !important; }
