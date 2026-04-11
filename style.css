@@ -1,6 +1,4 @@
-/* JORISITE 2026 - FULL STYLESHEET (UPDATED)
-   تنسيق شامل يدعم كافة ميزات الموقع مع حل مشكلة ترتيب الأقسام
-*/
+/* JORISITE 2026 - FULL STYLESHEET (UPDATED) */
 
 :root { 
     --bg-color: #D3DFF2;       /* الأزرق السماوي الهادئ الأساسي */
@@ -21,21 +19,21 @@ body {
     line-height: 1.6;
 }
 
-/* 2. نظام الترتيب العمودي (الحل الجذري للتداخل) */
+/* 2. نظام الترتيب العمودي (حل مشكلة تداخل الأقسام) */
+section {
+    display: block !important;
+    width: 100% !important;
+    clear: both !important;
+    position: relative;
+}
+
 .vertical-stack {
     display: flex;
     flex-direction: column;
     width: 100%;
 }
 
-/* إجبار كل قسم على بدء سطر جديد بكامل العرض */
-.vertical-stack section {
-    display: block !important;
-    width: 100% !important;
-    clear: both !important;
-}
-
-/* تنسيق المميزات والنجوم (بجانب بعض في الشاشات الكبيرة) */
+/* تنسيق المميزات والنجوم */
 .top-row {
     display: grid;
     grid-template-columns: 1fr;
@@ -131,11 +129,17 @@ input:focus, select:focus, textarea:focus {
     border-color: var(--main-dark) !important;
 }
 
-/* 8. نظام الكويزات */
-.quiz-card {
-    background: white;
-    padding: 2rem;
-    border-radius: 2rem;
+/* 8. نظام الكويزات والحلقات في التجربة المجانية */
+#free-trial .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+}
+
+@media (min-width: 768px) {
+    #free-trial .grid {
+        grid-template-columns: 1fr 1fr;
+    }
 }
 
 /* 9. تحسينات عامة */
