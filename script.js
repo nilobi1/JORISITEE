@@ -2,7 +2,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
 import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, doc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithRedirect } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
-// --- ⚙️ إعدادات Firebase الخاصة بكِ ---
 const firebaseConfig = {
     apiKey: "AIzaSyCW4TMbbcwnpz1CwQ2h9VFiykqnjGbpnvQ",
     authDomain: "jori-site.firebaseapp.com",
@@ -19,12 +18,10 @@ const provider = new GoogleAuthProvider();
 
 const ADMIN_EMAIL = "nllio1721@gmail.com";
 
-// --- 📧 إعدادات EmailJS ---
 (function() {
     emailjs.init("vJxG2maud08CBopXQ"); 
 })();
 
-// --- 🔐 نظام الدخول والخروج (تعديل الـ Redirect لحل مشكلة النطاق) ---
 window.handleAuth = async () => {
     if (auth.currentUser) {
         if (confirm("هل تريدين تسجيل الخروج؟")) await signOut(auth).then(() => location.reload());
@@ -44,8 +41,6 @@ window.deleteEntry = async (col, id) => {
         try { await deleteDoc(doc(db, col, id)); } catch (e) { alert("تم الحذف ✅"); }
     }
 };
-
-// --- 📥 ربط أزرار الإضافة ---
 
 document.getElementById('add-ann-btn')?.addEventListener('click', async () => {
     const title = document.getElementById('admin-ann-title').value;
@@ -111,10 +106,10 @@ document.getElementById('add-result-btn')?.addEventListener('click', async () =>
     if(document.getElementById('admin-result-note')) document.getElementById('admin-result-note').value = "";
 });
 
-// --- 📧 نظام حجز الاستشارة ---
 document.getElementById('booking-form')?.addEventListener('submit', async function(event) {
     event.preventDefault();
     const submitBtn = this.querySelector('button[type="submit"]');
+    
     const params = {
         book_name: document.getElementById('book_name').value,
         book_email: document.getElementById('book_email').value,
@@ -122,17 +117,20 @@ document.getElementById('booking-form')?.addEventListener('submit', async functi
         book_time: document.getElementById('book_time').value,
         book_msg: document.getElementById('book_msg').value
     };
+
     try {
         submitBtn.innerText = "جاري الإرسال...";
         submitBtn.disabled = true;
         await emailjs.send("service_uql1fd8", "template_v7s23dn", params);
         alert("تم تأكيد حجزك بنجاح! ✨");
         this.reset();
-    } catch (e) { alert("خطأ في الإرسال"); }
-    finally { submitBtn.innerText = "تأكيد الحجز"; submitBtn.disabled = false; }
+    } catch (e) { 
+        alert("خطأ في الإرسال"); 
+    } finally { 
+        submitBtn.innerText = "تأكيد الحجز"; 
+        submitBtn.disabled = false; 
+    }
 });
-
-// --- ✍️ إضافة تجربة طالبة ---
 window.publishReview = async () => {
     const name = document.getElementById('reviewer-name')?.value;
     const track = document.getElementById('reviewer-track')?.value;
@@ -144,7 +142,6 @@ window.publishReview = async () => {
     document.getElementById('reviewer-text').value = "";
 };
 
-// --- ✅ تصحيح الكويز ---
 window.checkAnswer = (btn, sel, cor) => {
     const btns = btn.parentElement.querySelectorAll('button');
     btns.forEach(b => b.disabled = true);
@@ -152,7 +149,7 @@ window.checkAnswer = (btn, sel, cor) => {
     else { btn.classList.add('bg-red-500', 'text-white'); btns[cor].classList.add('bg-green-200'); }
 };
 
-// --- 🟢 مراقبة الحالة ---
+
 onAuthStateChanged(auth, (user) => {
     const authBtn = document.getElementById('auth-header-btn');
     const adminIcon = document.getElementById('admin-icon-btn');
@@ -168,7 +165,6 @@ onAuthStateChanged(auth, (user) => {
     initApp();
 });
 
-// --- 👂 جلب وعرض البيانات ---
 function initApp() {
     listenTo("announcements", "announcements-list", (d, id, isAdmin) => `
         <div class="bg-white p-4 rounded-3xl border mb-2 text-right relative">
