@@ -335,27 +335,42 @@
 
 <section id="booking" class="py-20 px-6 max-w-4xl mx-auto border-t border-black/5">
     <div class="bg-white/40 backdrop-blur-md p-8 md:p-12 rounded-[3rem] shadow-xl border-2 border-dashed border-[#18202B]/20">
-        <h2 class="text-3xl font-bold mb-4 text-center text-[#18202B]">حجز الاستشارة المجانية 📞</h2>
+        <h2 class="text-3xl font-bold mb-8 text-center text-[#18202B]">حجز الاستشارة المجانية 📞</h2>
         <div id="booking-content">
             <form id="booking-form" class="space-y-5">
                 <input type="text" id="book_name" name="book_name" placeholder="الاسم الكامل" required class="w-full p-4 rounded-2xl border-none bg-white/80">
                 <input type="email" id="book_email" name="book_email" placeholder="البريد الإلكتروني" required class="w-full p-4 rounded-2xl border-none bg-white/80">
+                
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="flex gap-2" dir="ltr">
                         <input type="text" id="country_code" name="country_code" value="+966" required class="w-1/4 p-4 rounded-2xl border-none bg-white/80 text-center font-bold">
                         <input type="tel" id="book_phone" name="book_phone" placeholder="رقم الجوال" required class="w-3/4 p-4 rounded-2xl border-none bg-white/80 text-left">
                     </div>
-                    <select id="book_time" name="book_time" required class="w-full p-4 rounded-2xl border-none bg-white/80 text-right">
-                        <option value="" disabled selected>حدد الوقت</option>
-                        <option>1:00 PM</option><option>3:00 PM</option><option>6:00 PM</option><option>9:00 PM</option>
+                    <select id="book_time" name="book_time" required class="w-full p-4 rounded-2xl border-none bg-white/80 text-right appearance-none">
+                        <option value="" disabled selected>حدد الوقت المناسب</option>
+                        <option>1:00 PM</option>
+                        <option>3:00 PM</option>
+                        <option>6:00 PM</option>
+                        <option>9:00 PM</option>
                     </select>
                 </div>
+
                 <textarea id="book_msg" name="book_msg" placeholder="ملاحظات إضافية..." rows="3" class="w-full p-4 rounded-2xl border-none bg-white/80"></textarea>
-                <div class="flex items-center gap-3"><input type="checkbox" id="reschedule_accept" required><label class="text-sm opacity-80">أقبل إعادة الجدولة في حالة الطوارئ</label></div>
-                <button type="submit" class="w-full py-5 bg-[#18202B] text-white rounded-2xl font-bold text-xl shadow-lg">تأكيد الحجز</button>
+                
+                <div class="flex items-start md:items-center gap-3 py-2">
+                    <input type="checkbox" id="reschedule_accept" required class="w-5 h-5 mt-1 md:mt-0 cursor-pointer accent-[#18202B]">
+                    <label for="reschedule_accept" class="text-sm md:text-base opacity-90 cursor-pointer select-none leading-relaxed">
+                        أقبل إعادة الجدولة في حالة الطوارئ
+                    </label>
+                </div>
+
+                <button type="submit" class="w-full py-5 bg-[#18202B] text-white rounded-2xl font-bold text-xl shadow-lg hover:opacity-90 transition-opacity active:scale-[0.98]">
+                    تأكيد الحجز
+                </button>
             </form>
         </div>
     </div>
+</section>
 </section>
 
 <section id="free-trial" class="py-20 px-6 max-w-4xl mx-auto border-t border-black/5 text-center">
