@@ -113,11 +113,13 @@ const setupAdminBtn = (btnId, colName, dataFn, successMsg) => {
                 document.getElementById('admin-result-url').value = "";
                 document.getElementById('admin-result-note').value = "";
             }
+            if(btnId === 'add-honor-btn') document.getElementById('honored-name').value = "";
+            if(btnId === 'add-star-btn') document.getElementById('star-name').value = "";
         } catch (e) { alert("فشل في الإضافة: تأكدي من تسجيل الدخول كأدمن"); }
     });
 };
 
-// ربط الأزرار
+// ربط أزرار الإدارة
 setupAdminBtn('add-ann-btn', 'announcements', () => {
     const title = document.getElementById('admin-ann-title').value;
     const desc = document.getElementById('admin-ann-desc').value;
@@ -130,6 +132,18 @@ setupAdminBtn('add-result-btn', 'results', () => {
     if (url.includes('[img]')) url = url.split('[img]')[1].split('[/img]')[0];
     return url ? { imageUrl: url, note } : alert("أدخلي رابط الصورة المباشر");
 }, "تم نشر النتيجة ✅");
+
+// إضافة المتميزات والنجوم
+setupAdminBtn('add-honor-btn', 'honors', () => {
+    const name = document.getElementById('honored-name').value.trim();
+    return name ? { name } : alert("اكتبي اسم المتميزة");
+}, "تمت إضافة المتميزة 💎");
+
+setupAdminBtn('add-star-btn', 'stars', () => {
+    const name = document.getElementById('star-name').value.trim();
+    return name ? { name } : alert("اكتبي اسم النجمة");
+}, "تم تتويج النجمة ⭐");
+
 
 // --- عرض البيانات (Real-time Listening) ---
 function listenTo(col, containerId, template) {
@@ -170,6 +184,20 @@ function initApp() {
             </div>
             <p class="text-sm text-gray-600 leading-relaxed">${d.content}</p>
             ${isAdmin ? `<button onclick="deleteEntry('reviews','${id}')" class="text-red-500 text-[10px] block mt-3 underline">حذف التقييم</button>` : ''}
+        </div>`);
+
+    // 4. المتميزات 💎
+    listenTo("honors", "honors-list", (d, id, isAdmin) => `
+        <div class="flex justify-between items-center p-4 bg-white/50 mb-3 rounded-2xl border border-dashed border-[#18202B]/20 font-bold">
+            <span>💎 ${d.name}</span>
+            ${isAdmin ? `<button onclick="deleteEntry('honors','${id}')" class="text-red-500 text-[10px]">حذف</button>`:''}
+        </div>`);
+
+    // 5. النجوم ⭐
+    listenTo("stars", "stars-list", (d, id, isAdmin) => `
+        <div class="flex items-center justify-between p-4 bg-[#18202B]/10 text-[#18202B] mb-3 rounded-2xl border border-[#18202B]/20 font-bold">
+            <p>⭐ ${d.name}</p>
+            ${isAdmin ? `<button onclick="deleteEntry('stars','${id}')" class="text-red-500 text-[10px]">حذف</button>`:''}
         </div>`);
 }
 
