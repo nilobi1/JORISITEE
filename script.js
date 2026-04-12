@@ -20,13 +20,6 @@ provider.setCustomParameters({ prompt: 'select_account' });
 
 const ADMIN_EMAIL = "nllio1721@gmail.com";
 
-// --- تهيئة EmailJS ---
-(function() {
-    if (typeof emailjs !== 'undefined') {
-        emailjs.init("vJxG2maud08CBopXQ"); 
-    }
-})();
-
 // --- نظام تسجيل الدخول ---
 window.handleAuth = async () => {
     if (auth.currentUser) {
@@ -35,37 +28,25 @@ window.handleAuth = async () => {
         }
     } else {
         try { await signInWithPopup(auth, provider); } 
-        catch (e) { 
-            if (e.code === 'auth/popup-blocked') alert("يرجى السماح بالنوافذ المنبثقة من إعدادات المتصفح");
-            else alert("خطأ في تسجيل الدخول: " + e.message);
-        }
+        catch (e) { alert("خطأ في تسجيل الدخول: " + e.message); }
     }
 };
 
 onAuthStateChanged(auth, (user) => {
     const authBtn = document.getElementById('auth-header-btn');
     const adminIcon = document.getElementById('admin-icon-btn');
-    const trialLock = document.getElementById('free-trial-lock-message');
-
     if (authBtn) {
         authBtn.innerText = user ? "تسجيل الخروج" : "تسجيل الدخول";
         authBtn.onclick = window.handleAuth;
     }
-
-    if (user) trialLock?.classList.add('hidden');
-    else trialLock?.classList.remove('hidden');
-
     if (user && user.email === ADMIN_EMAIL) {
-        if (adminIcon) { 
-            adminIcon.classList.remove('hidden'); 
-            adminIcon.onclick = window.toggleDashboard; 
-        }
+        adminIcon?.classList.remove('hidden');
+        adminIcon.onclick = window.toggleDashboard;
     } else {
-        if (adminIcon) adminIcon.classList.add('hidden');
+        adminIcon?.classList.add('hidden');
     }
 });
 
-// --- التحكم في لوحة الأدمن ---
 window.toggleDashboard = () => document.getElementById('admin-dashboard')?.classList.toggle('hidden');
 document.getElementById('close-admin-btn')?.addEventListener('click', window.toggleDashboard);
 
@@ -76,31 +57,7 @@ window.deleteEntry = async (col, id) => {
     }
 };
 
-// --- دالة نشر "تجربة متدربة" (التقييمات) ---
-window.publishReview = async () => {
-    const name = document.getElementById('reviewer-name').value.trim();
-    const track = document.getElementById('reviewer-track').value;
-    const text = document.getElementById('reviewer-text').value.trim();
-
-    if (!name || !track || !text) return alert("أكملي بيانات التجربة أولاً");
-
-    try {
-        await addDoc(collection(db, "reviews"), {
-            studentName: name,
-            track: track,
-            content: text,
-            createdAt: serverTimestamp()
-        });
-        alert("تم نشر تجربتك بنجاح ✨");
-        document.getElementById('reviewer-name').value = "";
-        document.getElementById('reviewer-track').value = "";
-        document.getElementById('reviewer-text').value = "";
-    } catch (e) {
-        alert("فشل النشر، حاولي مرة أخرى");
-    }
-};
-
-// --- إعداد إرسال بيانات لوحة التحكم ---
+// --- إرسال البيانات من لوحة التحكم ---
 const setupAdminBtn = (btnId, colName, dataFn, successMsg) => {
     document.getElementById(btnId)?.addEventListener('click', async () => {
         const data = dataFn();
@@ -109,23 +66,31 @@ const setupAdminBtn = (btnId, colName, dataFn, successMsg) => {
             await addDoc(collection(db, colName), { ...data, createdAt: serverTimestamp() });
             alert(successMsg);
             // تفريغ الحقول بعد النجاح
-            if(btnId === 'add-result-btn') {
-                document.getElementById('admin-result-url').value = "";
-                document.getElementById('admin-result-note').value = "";
+            if(btnId === 'add-honor-btn') {
+                document.getElementById('honored-name').value = "";
+                document.getElementById('honored-track').value = "";
             }
-            if(btnId === 'add-honor-btn') document.getElementById('honored-name').value = "";
-            if(btnId === 'add-star-btn') document.getElementById('star-name').value = "";
+            if(btnId === 'add-star-btn') {
+                document.getElementById('star-name').value = "";
+            }
         } catch (e) { alert("فشل في الإضافة: تأكدي من تسجيل الدخول كأدمن"); }
     });
 };
 
-// ربط أزرار الإدارة
-setupAdminBtn('add-ann-btn', 'announcements', () => {
-    const title = document.getElementById('admin-ann-title').value;
-    const desc = document.getElementById('admin-ann-desc').value;
-    return title ? { title, desc } : alert("اكتبي العنوان");
-}, "تم النشر ✅");
+// 1. إضافة متميزة (تم التعديل ليشمل المسار)
+setupAdminBtn('add-honor-btn', 'honors', () => {
+    const name = document.getElementById('honored-name').value.trim();
+    const track = document.getElementById('honored-track').value.trim();
+    return (name && track) ? { name, track } : alert("اكتبي اسم المتدربة والمسار");
+}, "تمت إضافة المتميزة للقائمة 💎");
 
+// 2. تتويج نجمة الأسبوع
+setupAdminBtn('add-star-btn', 'stars', () => {
+    const name = document.getElementById('star-name').value.trim();
+    return name ? { name } : alert("اكتبي اسم النجمة");
+}, "تم إعلان النجمة بنجاح 👑");
+
+// 3. نشر ثمار المتدربات (الصور)
 setupAdminBtn('add-result-btn', 'results', () => {
     let url = document.getElementById('admin-result-url').value.trim();
     const note = document.getElementById('admin-result-note')?.value || "";
@@ -133,19 +98,7 @@ setupAdminBtn('add-result-btn', 'results', () => {
     return url ? { imageUrl: url, note } : alert("أدخلي رابط الصورة المباشر");
 }, "تم نشر النتيجة ✅");
 
-// إضافة المتميزات والنجوم
-setupAdminBtn('add-honor-btn', 'honors', () => {
-    const name = document.getElementById('honored-name').value.trim();
-    return name ? { name } : alert("اكتبي اسم المتميزة");
-}, "تمت إضافة المتميزة 💎");
-
-setupAdminBtn('add-star-btn', 'stars', () => {
-    const name = document.getElementById('star-name').value.trim();
-    return name ? { name } : alert("اكتبي اسم النجمة");
-}, "تم تتويج النجمة ⭐");
-
-
-// --- عرض البيانات (Real-time Listening) ---
+// --- عرض البيانات المباشر ---
 function listenTo(col, containerId, template) {
     const c = document.getElementById(containerId);
     if (!c) return;
@@ -157,49 +110,32 @@ function listenTo(col, containerId, template) {
 }
 
 function initApp() {
-    // 1. الإعلانات
-    listenTo("announcements", "announcements-list", (d, id, isAdmin) => `
-        <div class="bg-white p-4 rounded-3xl border mb-2 text-right">
-            <h4 class="font-bold">${d.title}</h4>
-            <p class="text-sm text-gray-500">${d.desc || ''}</p>
-            ${isAdmin ? `<button onclick="deleteEntry('announcements','${id}')" class="text-red-500 text-[10px]">حذف</button>`:''}
+    // عرض المتميزات (مع المسار)
+    listenTo("honors", "honors-list", (d, id, isAdmin) => `
+        <div class="flex justify-between items-center p-4 bg-gray-50 mb-3 rounded-2xl border border-dashed border-[#18202B]/20">
+            <div class="text-right">
+                <p class="font-bold text-[#18202B]">💎 ${d.name}</p>
+                <p class="text-xs text-blue-600 font-medium">${d.track}</p>
+            </div>
+            ${isAdmin ? `<button onclick="deleteEntry('honors','${id}')" class="text-red-500 text-xs underline">حذف</button>`:''}
         </div>`);
 
-    // 2. ثمار المتدربات (Masonry)
+    // عرض نجمة الأسبوع
+    listenTo("stars", "stars-list", (d, id, isAdmin) => `
+        <div class="flex items-center justify-between p-4 bg-white/10 text-white mb-3 rounded-2xl border border-white/10 backdrop-blur-sm">
+            <span class="font-bold">⭐ ${d.name}</span>
+            ${isAdmin ? `<button onclick="deleteEntry('stars','${id}')" class="text-red-300 text-xs underline">حذف</button>`:''}
+        </div>`);
+
+    // عرض النتائج
     listenTo("results", "results-display", (d, id, isAdmin) => `
         <div class="result-item-wrapper">
             <div class="result-card-inner">
-                <img src="${d.imageUrl}" loading="lazy" onerror="this.parentElement.parentElement.style.display='none'">
+                <img src="${d.imageUrl}" loading="lazy">
                 ${d.note ? `<div class="result-note">${d.note}</div>` : ''}
                 ${isAdmin ? `<button onclick="deleteEntry('results','${id}')" class="delete-res-btn">حذف</button>` : ''}
             </div>
         </div>`);
-
-    // 3. تجارب المتدربات (التقييمات)
-    listenTo("reviews", "reviews-display", (d, id, isAdmin) => `
-        <div class="bg-white/70 p-6 rounded-[2rem] border mb-4 text-right shadow-sm relative">
-            <div class="flex justify-between items-start mb-2">
-                 <h4 class="font-bold text-[#18202B]">${d.studentName}</h4>
-                 <span class="text-[10px] bg-[#18202B]/10 text-[#18202B] px-3 py-1 rounded-full font-medium">${d.track}</span>
-            </div>
-            <p class="text-sm text-gray-600 leading-relaxed">${d.content}</p>
-            ${isAdmin ? `<button onclick="deleteEntry('reviews','${id}')" class="text-red-500 text-[10px] block mt-3 underline">حذف التقييم</button>` : ''}
-        </div>`);
-
-    // 4. المتميزات 💎
-    listenTo("honors", "honors-list", (d, id, isAdmin) => `
-        <div class="flex justify-between items-center p-4 bg-white/50 mb-3 rounded-2xl border border-dashed border-[#18202B]/20 font-bold">
-            <span>💎 ${d.name}</span>
-            ${isAdmin ? `<button onclick="deleteEntry('honors','${id}')" class="text-red-500 text-[10px]">حذف</button>`:''}
-        </div>`);
-
-    // 5. النجوم ⭐
-    listenTo("stars", "stars-list", (d, id, isAdmin) => `
-        <div class="flex items-center justify-between p-4 bg-[#18202B]/10 text-[#18202B] mb-3 rounded-2xl border border-[#18202B]/20 font-bold">
-            <p>⭐ ${d.name}</p>
-            ${isAdmin ? `<button onclick="deleteEntry('stars','${id}')" class="text-red-500 text-[10px]">حذف</button>`:''}
-        </div>`);
 }
 
-// تشغيل التطبيق
 initApp();
