@@ -19,12 +19,14 @@ provider.setCustomParameters({ prompt: 'select_account' });
 
 const ADMIN_EMAIL = "nllio1721@gmail.com";
 
+// تهيئة EmailJS
 (function() {
     if (typeof emailjs !== 'undefined') {
         emailjs.init("vJxG2maud08CBopXQ"); 
     }
 })();
 
+// دالة تسجيل الدخول
 window.handleAuth = async () => {
     if (auth.currentUser) {
         if (confirm("هل تريدين تسجيل الخروج؟")) {
@@ -33,12 +35,13 @@ window.handleAuth = async () => {
     } else {
         try { await signInWithPopup(auth, provider); } 
         catch (e) { 
-            if (e.code === 'auth/popup-blocked') alert("يرجى السماح بالنوافذ المنبثقة من إعدادات المتصفح");
+            if (e.code === 'auth/popup-blocked') alert("يرجى السماح بالنوافذ المنبثقة");
             else alert("خطأ في تسجيل الدخول: " + e.message);
         }
     }
 };
 
+// مراقبة حالة المستخدم
 onAuthStateChanged(auth, (user) => {
     const authBtn = document.getElementById('auth-header-btn');
     const adminIcon = document.getElementById('admin-icon-btn');
@@ -53,70 +56,68 @@ onAuthStateChanged(auth, (user) => {
     else trialLock?.classList.remove('hidden');
 
     if (user && user.email === ADMIN_EMAIL) {
-        if (adminIcon) { 
-            adminIcon.classList.remove('hidden'); 
-            adminIcon.onclick = window.toggleDashboard; 
-        }
+        adminIcon?.classList.remove('hidden');
+        adminIcon.onclick = window.toggleDashboard;
     } else {
-        if (adminIcon) adminIcon.classList.add('hidden');
+        adminIcon?.classList.add('hidden');
     }
 });
 
-initApp(); 
-
-window.toggleDashboard = () => document.getElementById('admin-dashboard')?.classList.toggle('hidden');
+// فتح وإغلاق لوحة التحكم
+window.toggleDashboard = () => {
+    const dash = document.getElementById('admin-dashboard');
+    if (dash) dash.classList.toggle('hidden');
+};
 document.getElementById('close-admin-btn')?.addEventListener('click', window.toggleDashboard);
 
+// دالة الحذف
 window.deleteEntry = async (col, id) => {
     if (confirm("هل أنتِ متأكدة من الحذف؟")) {
-        try { await deleteDoc(doc(db, col, id)); alert("تم الحذف بنجاح ✅"); } 
-        catch (e) { alert("حدث خطأ أثناء الحذف"); }
+        try { 
+            await deleteDoc(doc(db, col, id)); 
+            // التنبيه سيظهر تلقائياً لأن onSnapshot سيحدث الصفحة
+        } catch (e) { 
+            alert("حدث خطأ أثناء الحذف"); 
+        }
     }
 };
 
+// دالة إرسال البيانات (تم تحسينها لضمان النشر)
 const setupAdminBtn = (btnId, colName, dataFn, successMsg) => {
-    document.getElementById(btnId)?.addEventListener('click', async () => {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    
+    // إزالة أي listeners قديمة لتجنب التكرار
+    const newBtn = btn.cloneNode(true);
+    btn.parentNode.replaceChild(newBtn, btn);
+
+    newBtn.addEventListener('click', async () => {
         const data = dataFn();
         if (!data) return;
+        
         try {
-            await addDoc(collection(db, colName), { ...data, createdAt: serverTimestamp() });
+            await addDoc(collection(db, colName), { 
+                ...data, 
+                createdAt: serverTimestamp() 
+            });
             alert(successMsg);
-        } catch (e) { alert("فشل في الإضافة: تأكدي من تسجيل الدخول كأدمن"); }
+            // تفريغ الحقول بعد النجاح
+            if (btnId === 'add-result-btn') {
+                document.getElementById('admin-result-url').value = "";
+                document.getElementById('admin-result-note').value = "";
+            }
+        } catch (e) { 
+            alert("فشل في الإضافة: تأكدي أنكِ الأدمن"); 
+        }
     });
 };
 
+// إعداد الأزرار
 setupAdminBtn('add-ann-btn', 'announcements', () => {
     const title = document.getElementById('admin-ann-title').value;
     const desc = document.getElementById('admin-ann-desc').value;
     return title ? { title, desc } : alert("اكتبي العنوان");
 }, "تم النشر ✅");
-
-setupAdminBtn('add-honor-btn', 'honors', () => {
-    const name = document.getElementById('honored-name').value;
-    const track = document.getElementById('honored-track').value;
-    return name ? { name, track } : alert("اكتبي الاسم");
-}, "تمت الإضافة ✅");
-
-setupAdminBtn('add-star-btn', 'stars', () => {
-    const name = document.getElementById('star-name').value;
-    return name ? { name } : alert("اكتبي الاسم");
-}, "تم التتويج 👑");
-
-setupAdminBtn('add-video-btn', 'videos', () => {
-    const title = document.getElementById('admin-video-title').value;
-    const url = document.getElementById('admin-video-url').value;
-    return (title && url) ? { title, url } : alert("أكملي بيانات الفيديو");
-}, "تم نشر الفيديو ✅");
-
-setupAdminBtn('add-quiz-btn', 'quizzes', () => {
-    const question = document.getElementById('quiz-question').value;
-    const options = [
-        document.getElementById('opt-1').value, document.getElementById('opt-2').value,
-        document.getElementById('opt-3').value, document.getElementById('opt-4').value
-    ];
-    const correct = document.getElementById('correct-opt').value;
-    return question ? { question, options, correctAnswer: parseInt(correct) } : alert("اكتبي السؤال");
-}, "تم نشر الكويز ✅");
 
 setupAdminBtn('add-result-btn', 'results', () => {
     let url = document.getElementById('admin-result-url').value.trim();
@@ -125,6 +126,20 @@ setupAdminBtn('add-result-btn', 'results', () => {
     return url ? { imageUrl: url, note } : alert("أدخلي رابط الصورة المباشر");
 }, "تم نشر النتيجة ✅");
 
+// دالة العرض (الاستماع للتغييرات)
+function listenTo(col, containerId, template) {
+    const c = document.getElementById(containerId);
+    if (!c) return;
+    onSnapshot(query(collection(db, col), orderBy("createdAt", "desc")), (snap) => {
+        c.innerHTML = "";
+        const isAdmin = auth.currentUser?.email === ADMIN_EMAIL;
+        snap.forEach(docSnap => { 
+            c.innerHTML += template(docSnap.data(), docSnap.id, isAdmin); 
+        });
+    });
+}
+
+// تشغيل التطبيق
 function initApp() {
     listenTo("announcements", "announcements-list", (d, id, isAdmin) => `
         <div class="bg-white p-4 rounded-3xl border mb-2 text-right relative">
@@ -133,25 +148,6 @@ function initApp() {
             ${isAdmin ? `<button onclick="deleteEntry('announcements','${id}')" class="text-red-500 text-[10px]">حذف</button>`:''}
         </div>`);
 
-    listenTo("quizzes", "quizzes-display", (d, id, isAdmin) => `
-        <div class="bg-purple-50 p-6 rounded-[2.5rem] mb-6 text-right border relative">
-            <h4 class="font-bold mb-4">${d.question}</h4>
-            <div class="grid gap-2">
-                ${d.options.map((o, i) => `<button onclick="checkAnswer(this,${i},${d.correctAnswer})" class="p-3 bg-white rounded-xl text-sm border hover:bg-purple-100 transition shadow-sm">${o}</button>`).join('')}
-            </div>
-            ${isAdmin ? `<button onclick="deleteEntry('quizzes','${id}')" class="text-red-500 text-[10px] mt-2 block">حذف</button>` : ''}
-        </div>`);
-
-    listenTo("videos", "episodes-display", (d, id, isAdmin) => {
-        let vId = d.url.includes("youtu.be/") ? d.url.split("youtu.be/")[1] : new URLSearchParams(new URL(d.url).search).get("v");
-        return `<div class="mb-6 bg-white p-3 rounded-[2rem] border shadow-sm text-right">
-            <h4 class="mb-2 font-bold px-2">${d.title}</h4>
-            <iframe src="https://www.youtube.com/embed/${vId}" class="w-full aspect-video rounded-2xl" frameborder="0"></iframe>
-            ${isAdmin ? `<button onclick="deleteEntry('videos','${id}')" class="text-red-500 text-[10px] mt-2 block">حذف</button>`:''}
-        </div>`;
-    });
-
-    // --- تحديث قسم نتائج المتدربين لإلغاء الفراغات ---
     listenTo("results", "results-display", (d, id, isAdmin) => `
         <div class="result-item-wrapper">
             <div class="result-card-inner">
@@ -160,40 +156,7 @@ function initApp() {
                 ${isAdmin ? `<button onclick="deleteEntry('results','${id}')" class="delete-res-btn">حذف</button>` : ''}
             </div>
         </div>`);
-
-    listenTo("reviews", "reviews-display", (d, id, isAdmin) => `
-        <div class="bg-white/70 p-6 rounded-[2rem] border mb-4 text-right shadow-sm relative">
-            <h4 class="font-bold">${d.studentName || 'متدربة'} <span class="text-[10px] bg-gray-100 px-2 py-1 rounded-full">${d.track || ''}</span></h4>
-            <p class="text-sm text-gray-600 mt-2">${d.content}</p>
-            ${isAdmin ? `<button onclick="deleteEntry('reviews','${id}')" class="text-red-500 text-[10px] block mt-2">حذف</button>` : ''}
-        </div>`);
-
-    listenTo("honors", "honors-list", (d, id, isAdmin) => `
-        <div class="flex justify-between items-center p-3 bg-blue-50 mb-2 rounded-2xl border font-bold">
-            <span>💎 ${d.name}</span>
-            ${isAdmin ? `<button onclick="deleteEntry('honors','${id}')" class="text-red-500 text-[10px]">حذف</button>`:''}
-        </div>`);
-
-    listenTo("stars", "stars-list", (d, id, isAdmin) => `
-        <div class="flex items-center justify-between p-4 bg-white/10 text-white mb-2 rounded-2xl border border-white/10 font-bold">
-            <p>⭐ ${d.name}</p>
-            ${isAdmin ? `<button onclick="deleteEntry('stars','${id}')" class="text-red-400 text-[10px]">حذف</button>`:''}
-        </div>`);
 }
 
-function listenTo(col, containerId, template) {
-    const c = document.getElementById(containerId);
-    if (!c) return;
-    onSnapshot(query(collection(db, col), orderBy("createdAt", "desc")), (snap) => {
-        c.innerHTML = "";
-        const isAdmin = auth.currentUser?.email === ADMIN_EMAIL;
-        snap.forEach(docSnap => { c.innerHTML += template(docSnap.data(), docSnap.id, isAdmin); });
-    });
-}
-
-window.checkAnswer = (btn, sel, cor) => {
-    const btns = btn.parentElement.querySelectorAll('button');
-    btns.forEach(b => b.disabled = true);
-    if (sel === cor) btn.classList.add('bg-green-500', 'text-white');
-    else { btn.classList.add('bg-red-500', 'text-white'); btns[cor].classList.add('bg-green-200'); }
-};
+// البدء
+initApp();
